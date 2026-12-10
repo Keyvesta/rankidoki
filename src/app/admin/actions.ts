@@ -9,6 +9,8 @@ import { ADMIN_COOKIE, createAdminToken, requireAdmin } from "@/lib/admin-auth";
 import { clientIp } from "@/lib/security";
 import { slugify } from "@/lib/utils";
 import { aiProposeItems, aiRankItems } from "@/lib/ai";
+import { nameKey, parseImport } from "@/lib/import";
+import { DEFAULT_PRICING } from "@/lib/pricing";
 
 // ---------------------------------------------------------------------
 // Utilitaires
@@ -87,6 +89,8 @@ export async function saveCategory(fd: FormData) {
     sponsor_name: opt(fd, "sponsor_name"),
     sponsor_url: opt(fd, "sponsor_url"),
     sponsor_logo_url: opt(fd, "sponsor_logo_url"),
+    sponsor_disclaimer_fr: opt(fd, "sponsor_disclaimer_fr"),
+    sponsor_disclaimer_en: opt(fd, "sponsor_disclaimer_en"),
     updated_at: new Date().toISOString(),
   };
   if (!name_fr) back(id ? `/admin/categories/${id}` : "/admin/categories", { error: "Le nom est obligatoire" });
@@ -146,6 +150,8 @@ export async function saveRanking(fd: FormData) {
     sponsor_logo_url: opt(fd, "sponsor_logo_url"),
     sponsored_title_fr: opt(fd, "sponsored_title_fr"),
     sponsored_title_en: opt(fd, "sponsored_title_en"),
+    sponsor_disclaimer_fr: opt(fd, "sponsor_disclaimer_fr"),
+    sponsor_disclaimer_en: opt(fd, "sponsor_disclaimer_en"),
     updated_at: new Date().toISOString(),
   };
   const { data, error } = id
@@ -380,5 +386,127 @@ export async function updateSponsorRequest(fd: FormData) {
   const status = str(fd, "status");
   if (!["new", "contacted", "won", "lost"].includes(status)) back("/admin/sponsors", { error: "Statut invalide" });
   await db().from("sponsor_requests").update({ status }).eq("id", str(fd, "id"));
+  refreshPublic(); // met à jour le compteur de l'offre de lancement
   back("/admin/sponsors", { ok: "Statut mis à jour" });
+}
+
+// ---------------------------------------------------------------------
+// Import d'un classement généré dans Claude (copier-coller du JSON)
+// ---------------------------------------------------------------------
+export async function importRanking(fd: FormData) {
+  await requireAdmin();
+  const existingId = str(fd, "ranking_id");
+  const from = existingId ? `/admin/rankings/${existingId}` : "/admin/rankings";
+  const parsed = parseImport(str(fd, "json"));
+  if (!parsed.ok) back(from, { error: parsed.error });
+  const data = parsed.data;
+  let rankingId = existingId;
+
+  // 1. Classement : création si besoin
+  if (!rankingId) {
+    let categoryId = str(fd, "category_id");
+    if (!categoryId && data.category) {
+      const key = slugify(data.category);
+      const { data: cat } = await db().from("categories").select("id").or(`slug.eq.${key},slug_en.eq.${key}`).maybeSingle();
+      categoryId = cat?.id ?? "";
+    }
+    if (!categoryId) back(from, { error: "Choisis une catégorie (ou mets un slug de catégorie valide dans \"category\")" });
+    if (!data.title_fr) back(from, { error: "Le champ \"title_fr\" est obligatoire pour créer un classement" });
+    const titleEn = data.title_en || data.title_fr;
+    const { data: created, error } = await db()
+      .from("rankings")
+      .insert({
+        category_id: categoryId,
+        title_fr: data.title_fr,
+        title_en: titleEn,
+        slug: await uniqueSlug(slugify(data.title_fr), "slug"),
+        slug_en: await uniqueSlug(slugify(titleEn), "slug_en"),
+        description_fr: data.description_fr ?? null,
+        description_en: data.description_en ?? null,
+        is_published: bool(fd, "publish"),
+      })
+      .select("id")
+      .single();
+    if (error) back(from, { error: error.message });
+    rankingId = created!.id;
+  } else if (bool(fd, "update_meta")) {
+    const meta: Record<string, string> = {};
+    for (const k of ["title_fr", "title_en", "description_fr", "description_en"] as const) if (data[k]) meta[k] = data[k]!;
+    if (Object.keys(meta).length) await db().from("rankings").update({ ...meta, updated_at: new Date().toISOString() }).eq("id", rankingId);
+  }
+
+  // 2. Éléments : mise à jour par nom, ajout des nouveaux
+  const { data: existing } = await db().from("items").select("id, name, name_en").eq("ranking_id", rankingId);
+  const byKey = new Map<string, string>();
+  for (const it of existing ?? []) {
+    byKey.set(nameKey(it.name), it.id);
+    if (it.name_en) byKey.set(nameKey(it.name_en), it.id);
+  }
+  const touched = new Set<string>();
+  const toInsert: Record<string, unknown>[] = [];
+  const toUpdate: { id: string; fields: Record<string, unknown> }[] = [];
+    let updated = 0;
+  data.items.forEach((it, i) => {
+    const fields = {
+      ai_rank: i + 1,
+      ai_score: it.score === null || it.score === undefined ? null : Math.max(0, Math.min(100, it.score)),
+      ...(it.name_en && it.name_en !== it.name ? { name_en: it.name_en } : {}),
+      ...(it.description_fr ? { description_fr: it.description_fr } : {}),
+      ...(it.description_en ? { description_en: it.description_en } : {}),
+      ...(it.comment_fr ? { ai_comment_fr: it.comment_fr } : {}),
+      ...(it.comment_en ? { ai_comment_en: it.comment_en } : {}),
+    };
+    const id = byKey.get(nameKey(it.name)) ?? (it.name_en ? byKey.get(nameKey(it.name_en)) : undefined);
+    if (id && !touched.has(id)) {
+      touched.add(id);
+      updated++;
+      toUpdate.push({ id, fields });
+    } else if (!id) {
+      toInsert.push({ ranking_id: rankingId, name: it.name, ...fields });
+    }
+  });
+  for (const u of toUpdate) {
+    const { error } = await db().from("items").update(u.fields).eq("id", u.id);
+    if (error) back(`/admin/rankings/${rankingId}`, { error: error.message });
+  }
+  if (toInsert.length) {
+    const { error } = await db().from("items").insert(toInsert);
+    if (error) back(`/admin/rankings/${rankingId}`, { error: error.message });
+  }
+  // Les éléments absents de l'import sortent du classement IA (les votes sont conservés)
+  const absent = (existing ?? []).filter((e) => !touched.has(e.id)).map((e) => e.id);
+  if (absent.length) await db().from("items").update({ ai_rank: null, ai_score: null }).in("id", absent);
+
+  await db().from("rankings").update({ ai_generated_at: new Date().toISOString(), ai_model: "import Claude" }).eq("id", rankingId);
+  refreshPublic();
+  back(`/admin/rankings/${rankingId}`, {
+    ok: `Import réussi : ${updated} élément(s) mis à jour, ${toInsert.length} ajouté(s)${absent.length ? `, ${absent.length} sorti(s) du classement IA` : ""}.`,
+  });
+}
+
+// ---------------------------------------------------------------------
+// Tarifs sponsoring
+// ---------------------------------------------------------------------
+export async function savePricing(fd: FormData) {
+  await requireAdmin();
+  const num = (k: keyof typeof DEFAULT_PRICING) => {
+    const n = Number(str(fd, k).replace(",", "."));
+    return Number.isFinite(n) && n >= 0 ? n : (DEFAULT_PRICING[k] as number);
+  };
+  const value = {
+    ranking_week: num("ranking_week"),
+    ranking_month: num("ranking_month"),
+    category_week: num("category_week"),
+    category_month: num("category_month"),
+    quarter_discount_pct: Math.min(90, num("quarter_discount_pct")),
+    launch_offer_enabled: bool(fd, "launch_offer_enabled"),
+    launch_offer_slots: Math.round(num("launch_offer_slots")),
+    cpm_eur: num("cpm_eur"),
+    phase2_threshold: Math.round(num("phase2_threshold")),
+    monthly_pageviews: Math.round(num("monthly_pageviews")),
+  };
+  const { error } = await db().from("settings").upsert({ key: "sponsor_pricing", value, updated_at: new Date().toISOString() });
+  if (error) back("/admin/pricing", { error: error.message });
+  refreshPublic();
+  back("/admin/pricing", { ok: "Tarifs enregistrés" });
 }

@@ -322,3 +322,32 @@ grant execute on function public.play_vote(uuid, text, text, uuid) to service_ro
 insert into storage.buckets (id, name, public)
 values ('images', 'images', true)
 on conflict (id) do nothing;
+
+-- ---------------------------------------------------------------------
+-- v2 : paramètres (tarifs sponsoring), formule demandée, mentions légales sponsor
+-- ---------------------------------------------------------------------
+create table if not exists public.settings (
+  key text primary key,
+  value jsonb not null,
+  updated_at timestamptz not null default now()
+);
+alter table public.settings enable row level security;
+
+insert into public.settings (key, value) values ('sponsor_pricing', '{
+  "ranking_week": 69,
+  "ranking_month": 199,
+  "category_week": 149,
+  "category_month": 399,
+  "quarter_discount_pct": 15,
+  "launch_offer_enabled": true,
+  "launch_offer_slots": 5,
+  "cpm_eur": 25,
+  "phase2_threshold": 50000,
+  "monthly_pageviews": 0
+}'::jsonb) on conflict (key) do nothing;
+
+alter table public.sponsor_requests add column if not exists offer text;
+alter table public.rankings add column if not exists sponsor_disclaimer_fr text;
+alter table public.rankings add column if not exists sponsor_disclaimer_en text;
+alter table public.categories add column if not exists sponsor_disclaimer_fr text;
+alter table public.categories add column if not exists sponsor_disclaimer_en text;

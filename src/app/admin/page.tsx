@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { connection } from "next/server";
 import { requireAdmin } from "@/lib/admin-auth";
 import { db, isDbConfigured } from "@/lib/supabase";
 import { logout } from "./actions";
@@ -20,6 +21,7 @@ export default async function Dashboard() {
   if (!isDbConfigured()) {
     return <div className="card p-6 text-red-700">Base non configurée : renseigne SUPABASE_URL et SUPABASE_SERVICE_ROLE_KEY.</div>;
   }
+  await connection();
   const { since, week } = timeWindows();
   const [cats, rankings, published, items, duels, duels24, runs24, runsWeek, pending, sponsorsNew] = await Promise.all([
     count("categories"),
@@ -62,7 +64,7 @@ export default async function Dashboard() {
         })}
       </div>
       <div className="mt-8 flex flex-wrap gap-3">
-        <Link href="/admin/rankings#new" className="btn-primary">+ Nouveau classement (avec IA)</Link>
+        <Link href="/admin/rankings#new" className="btn-primary">+ Nouveau classement (import Claude)</Link>
         <Link href="/admin/categories#new" className="btn-ghost">+ Nouvelle catégorie</Link>
       </div>
     </>

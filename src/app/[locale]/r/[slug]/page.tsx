@@ -76,6 +76,9 @@ async function RankingContent({ params }: { params: Promise<{ locale: string; sl
               {t.presentedBy} <strong>{r.sponsor_name}</strong>
             </a>
           )}
+          {r.sponsor_name && tr(r, "sponsor_disclaimer", locale) && (
+            <p className="mt-2 max-w-2xl text-xs text-white/70">{tr(r, "sponsor_disclaimer", locale)}</p>
+          )}
           <div className="mt-7 flex flex-wrap items-center gap-4">
             <Link href={`/${locale}/r/${localSlug}/play`} className="btn bg-yellow-300 px-7 py-3.5 text-base text-brand-900 shadow-xl hover:bg-yellow-200">
               ⚔️ {t.playCta}

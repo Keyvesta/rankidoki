@@ -6,6 +6,8 @@ import { Flash } from "@/components/admin/Flash";
 import { RankingForm } from "@/components/admin/RankingForm";
 import { SubmitButton } from "@/components/admin/SubmitButton";
 import { ItemAvatar } from "@/components/ItemAvatar";
+import { ImportPanel } from "@/components/admin/ImportPanel";
+import { fillPrompt } from "@/lib/prompt-template";
 import { addItems, aiPropose, aiRank, deleteItem, deleteRanking, resetVotes, saveItem } from "../../actions";
 
 export const maxDuration = 300;
@@ -16,7 +18,7 @@ export default async function EditRanking({ params, searchParams }: PageProps<"/
   const sp = await searchParams;
   const [{ data: r }, { data: categories }, { data: items }] = await Promise.all([
     db().from("rankings").select("*").eq("id", id).maybeSingle(),
-    db().from("categories").select("id, name_fr, icon").order("sort_order"),
+    db().from("categories").select("id, name_fr, slug, icon").order("sort_order"),
     db().from("items").select("*").eq("ranking_id", id).order("ai_rank", { ascending: true, nullsFirst: false }).order("created_at"),
   ]);
   if (!r) notFound();
@@ -24,6 +26,15 @@ export default async function EditRanking({ params, searchParams }: PageProps<"/
   const peopleOrder = [...list].sort((a, b) => Number(b.elo) - Number(a.elo));
   const peopleRank = new Map(peopleOrder.map((it, i) => [it.id, i + 1]));
   const totalVotes = list.reduce((s, i) => s + i.wins, 0);
+  const hasAiKey = Boolean(process.env.ANTHROPIC_API_KEY);
+  const category = (categories ?? []).find((c) => c.id === r.category_id);
+  const prompt = fillPrompt({
+    category: category?.slug ?? "",
+    title: r.title_fr,
+    count: Math.max(list.length, 12),
+    criteria: r.ai_criteria,
+    existing: list.map((i) => i.name),
+  });
 
   return (
     <>
@@ -36,8 +47,10 @@ export default async function EditRanking({ params, searchParams }: PageProps<"/
       </div>
       <Flash ok={sp.ok} error={sp.error} />
 
-      {/* ------------------------------ IA ------------------------------ */}
-      <section className="card mb-6 grid gap-4 border-2 border-brand-200 p-5 lg:grid-cols-2">
+      <ImportPanel prompt={prompt} rankingId={r.id} />
+
+      {/* --------------- IA via API (seulement si ANTHROPIC_API_KEY) --------------- */}
+      {hasAiKey && <section className="card mb-6 grid gap-4 border-2 border-brand-200 p-5 lg:grid-cols-2">
         <form action={aiRank} className="flex flex-col gap-3">
           <input type="hidden" name="ranking_id" value={r.id} />
           <h2 className="text-lg font-black">🤖 Classer avec l&apos;IA</h2>
@@ -55,7 +68,7 @@ export default async function EditRanking({ params, searchParams }: PageProps<"/
           </div>
           <SubmitButton pendingText="L'IA cherche… (20-60 s)" className="btn-ghost">Ajouter avec l&apos;IA</SubmitButton>
         </form>
-      </section>
+      </section>}
 
       {/* ---------------------------- Éléments ---------------------------- */}
       <section className="card mb-6 p-5">
@@ -116,7 +129,7 @@ export default async function EditRanking({ params, searchParams }: PageProps<"/
 
       {/* ---------------------------- Réglages ---------------------------- */}
       <h2 className="mb-3 text-lg font-black">Réglages du classement</h2>
-      <RankingForm r={r} categories={categories ?? []} />
+      <RankingForm r={r} categories={categories ?? []} hasAiKey={hasAiKey} />
 
       <div className="mt-8 flex flex-wrap gap-3">
         <form action={resetVotes}>

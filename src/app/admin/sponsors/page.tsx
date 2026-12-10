@@ -4,6 +4,16 @@ import { db } from "@/lib/supabase";
 import { Flash } from "@/components/admin/Flash";
 import { updateSponsorRequest } from "../actions";
 
+const OFFER_LABEL: Record<string, string> = {
+  ranking_week: "Classement 7 j",
+  ranking_month: "Classement 1 mois",
+  ranking_quarter: "Classement 3 mois",
+  category_week: "Catégorie 7 j",
+  category_month: "Catégorie 1 mois",
+  category_quarter: "Catégorie 3 mois",
+  category_exclusive_year: "Exclusivité annuelle",
+};
+
 const STATUS: Record<string, string> = { new: "🆕 Nouveau", contacted: "📞 Contacté", won: "✅ Signé", lost: "❌ Perdu" };
 
 export default async function SponsorsPage({ searchParams }: PageProps<"/admin/sponsors">) {
@@ -21,7 +31,7 @@ export default async function SponsorsPage({ searchParams }: PageProps<"/admin/s
       <div className="card overflow-x-auto">
         <table className="w-full text-sm">
           <thead className="bg-zinc-50 text-left text-xs uppercase text-zinc-500">
-            <tr><th className="p-3">Date</th><th className="p-3">Société</th><th className="p-3">Contact</th><th className="p-3">Cible</th><th className="p-3">Budget</th><th className="p-3">Message</th><th className="p-3">Statut</th></tr>
+            <tr><th className="p-3">Date</th><th className="p-3">Société</th><th className="p-3">Contact</th><th className="p-3">Formule</th><th className="p-3">Cible</th><th className="p-3">Budget</th><th className="p-3">Message</th><th className="p-3">Statut</th></tr>
           </thead>
           <tbody>
             {(requests ?? []).map((r) => (
@@ -29,6 +39,7 @@ export default async function SponsorsPage({ searchParams }: PageProps<"/admin/s
                 <td className="p-3 text-xs text-zinc-500">{new Date(r.created_at).toLocaleDateString("fr-FR")}</td>
                 <td className="p-3 font-bold">{r.company}</td>
                 <td className="p-3 text-xs">{r.contact_name}<br /><a className="text-brand-700 underline" href={`mailto:${r.email}`}>{r.email}</a><br />{r.phone}</td>
+                <td className="p-3 text-xs">{OFFER_LABEL[r.offer ?? ""] ?? "–"}</td>
                 <td className="p-3 text-xs">{r.ranking ? <Link className="underline" href={`/admin/rankings/${r.ranking.id}`}>{r.ranking.title_fr}</Link> : "–"}</td>
                 <td className="p-3 text-xs">{r.budget ?? "–"}</td>
                 <td className="max-w-xs p-3 text-xs text-zinc-600">{r.message}</td>

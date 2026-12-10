@@ -4,7 +4,7 @@ import { useCallback, useState } from "react";
 import { Turnstile } from "./Turnstile";
 import { getDict, type Locale } from "@/lib/i18n";
 
-export function SponsorForm({ locale, rankings }: { locale: Locale; rankings: { id: string; label: string }[] }) {
+export function SponsorForm({ locale, rankings, offers }: { locale: Locale; rankings: { id: string; label: string }[]; offers: { id: string; label: string }[] }) {
   const t = getDict(locale);
   const params = useSearchParams();
   const [status, setStatus] = useState<"idle" | "sending" | "done" | "error">("idle");
@@ -27,6 +27,14 @@ export function SponsorForm({ locale, rankings }: { locale: Locale; rankings: { 
 
   return (
     <form onSubmit={submit} className="card mt-8 grid gap-4 p-6 sm:grid-cols-2">
+      <label className="sm:col-span-2">
+        <span className="label">{t.offer}</span>
+        <select name="offer" className="input" defaultValue={params.get("offer") ?? "ranking_month"}>
+          {offers.map((o) => (
+            <option key={o.id} value={o.id}>{o.label}</option>
+          ))}
+        </select>
+      </label>
       <label className="sm:col-span-2">
         <span className="label">{t.target}</span>
         <select name="rankingId" className="input" defaultValue={params.get("ranking") ?? ""}>

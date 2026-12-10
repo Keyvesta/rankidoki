@@ -93,6 +93,17 @@ const fr = {
   backToCategory: "Retour",
   resultTitle: (winner: string) => `${winner} remporte le duel`,
   moreRankings: "D'autres classements",
+  pricingTitle: "Tarifs",
+  pricingRanking: "Naming d'un classement",
+  pricingCategory: "Naming d'une catégorie",
+  onQuote: "Sur devis",
+  fromPrice: "dès",
+  pricesExclTax: "Prix HT.",
+  phase2Note: (cpm: number) => `Au-delà, tarif indexé sur l'audience réelle (CPM ${cpm} €).`,
+  launchOffer: (n: number) => `Offre de lancement : 1 mois offert pour les premiers sponsors. Plus que ${n} place${n > 1 ? "s" : ""} !`,
+  offer: "Formule",
+  sponsorLegal:
+    "Paris sportifs et jeux d'argent : seuls les opérateurs agréés par l'Autorité nationale des jeux (ANJ) sont acceptés. Leurs messages portent la mention obligatoire « Jouer comporte des risques : endettement, isolement, dépendance. Pour être aidé, appelez le 09 74 75 13 13 (appel non surtaxé) » et ne ciblent pas les mineurs. Boissons alcoolisées : communication conforme à la loi Évin, sans association au sport. Rankidoki se réserve le droit de refuser tout sponsor.",
 };
 
 export type Dict = typeof fr;
@@ -173,6 +184,17 @@ const en: Dict = {
   backToCategory: "Back",
   resultTitle: (winner: string) => `${winner} wins the duel`,
   moreRankings: "More rankings",
+  pricingTitle: "Pricing",
+  pricingRanking: "Ranking naming",
+  pricingCategory: "Category naming",
+  onQuote: "On quote",
+  fromPrice: "from",
+  pricesExclTax: "Prices excl. VAT.",
+  phase2Note: (cpm: number) => `Beyond that, price indexed on actual audience (€${cpm} CPM).`,
+  launchOffer: (n: number) => `Launch offer: 1 month free for our first sponsors. Only ${n} spot${n > 1 ? "s" : ""} left!`,
+  offer: "Package",
+  sponsorLegal:
+    "Sports betting and gambling: only operators licensed by the French gambling authority (ANJ) are accepted. Their messages carry the mandatory French health warning and never target minors. Alcoholic beverages: communication compliant with the French Évin law, with no association with sport. Rankidoki reserves the right to refuse any sponsor.",
 };
 
 const dictionaries: Record<Locale, Dict> = { fr, en };

@@ -21,9 +21,11 @@ export type RankingRow = {
   sponsor_logo_url?: string | null;
   sponsored_title_fr?: string | null;
   sponsored_title_en?: string | null;
+  sponsor_disclaimer_fr?: string | null;
+  sponsor_disclaimer_en?: string | null;
 };
 
-export function RankingForm({ r = {}, categories, defaultCategory }: { r?: RankingRow; categories: { id: string; name_fr: string; icon: string | null }[]; defaultCategory?: string }) {
+export function RankingForm({ r = {}, categories, defaultCategory, hasAiKey = false }: { r?: RankingRow; categories: { id: string; name_fr: string; icon: string | null }[]; defaultCategory?: string; hasAiKey?: boolean }) {
   const isNew = !r.id;
   return (
     <form action={saveRanking} className="card grid gap-4 p-5 sm:grid-cols-2">
@@ -68,8 +70,10 @@ export function RankingForm({ r = {}, categories, defaultCategory }: { r?: Ranki
         <Field label="Titre sponsorisé FR" name="sponsored_title_fr" value={r.sponsored_title_fr} />
         <Field label="Titre sponsorisé EN" name="sponsored_title_en" value={r.sponsored_title_en} />
         <Field label="URL du logo" name="sponsor_logo_url" value={r.sponsor_logo_url} className="sm:col-span-2" />
+        <Field label="Mention légale FR (paris : ANJ, alcool : loi Évin)" name="sponsor_disclaimer_fr" value={r.sponsor_disclaimer_fr} />
+        <Field label="Mention légale EN" name="sponsor_disclaimer_en" value={r.sponsor_disclaimer_en} />
       </fieldset>
-      {isNew && (
+      {isNew && hasAiKey && (
         <fieldset className="grid gap-3 rounded-xl border-2 border-brand-200 bg-brand-50 p-4 sm:col-span-2 sm:grid-cols-2">
           <legend className="px-2 text-xs font-bold uppercase text-brand-700">⚡ Création express avec l&apos;IA</legend>
           <Field label="Nombre d'éléments générés par l'IA (0 = aucun)" name="ai_items" value="12" type="number" />
@@ -80,7 +84,7 @@ export function RankingForm({ r = {}, categories, defaultCategory }: { r?: Ranki
         </fieldset>
       )}
       <div className="sm:col-span-2 sm:text-right">
-        <SubmitButton pendingText={isNew ? "Création (et génération IA)…" : "Enregistrement…"}>{isNew ? "Créer le classement" : "Enregistrer"}</SubmitButton>
+        <SubmitButton pendingText={isNew && hasAiKey ? "Création (et génération IA)…" : "Enregistrement…"}>{isNew ? "Créer le classement" : "Enregistrer"}</SubmitButton>
       </div>
     </form>
   );

@@ -1,6 +1,7 @@
 import "server-only";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { io } from "next/cache";
 import { sign, verify } from "./security";
 
 export const ADMIN_COOKIE = "rk_admin";
@@ -20,6 +21,7 @@ export function isValidAdminToken(token: string | undefined) {
 
 export async function isAdmin() {
   const store = await cookies();
+  await io(); // la vérification lit l'heure courante (expiration)
   return isValidAdminToken(store.get(ADMIN_COOKIE)?.value);
 }
 

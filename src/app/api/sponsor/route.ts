@@ -2,6 +2,8 @@ import { NextResponse, type NextRequest } from "next/server";
 import { db, isDbConfigured } from "@/lib/supabase";
 import { clientIp, hashValue, verifyTurnstile } from "@/lib/security";
 
+const OFFER_IDS = ["ranking_week", "ranking_month", "ranking_quarter", "category_week", "category_month", "category_quarter", "category_exclusive_year"];
+
 export async function POST(request: NextRequest) {
   if (!isDbConfigured()) return NextResponse.json({ error: "db_not_configured" }, { status: 503 });
   const b = (await request.json().catch(() => ({}))) as Record<string, string | undefined>;
@@ -23,6 +25,7 @@ export async function POST(request: NextRequest) {
     budget: (b.budget ?? "").trim().slice(0, 100) || null,
     message: (b.message ?? "").trim().slice(0, 3000) || null,
     ranking_id: b.rankingId && uuid.test(b.rankingId) ? b.rankingId : null,
+    offer: OFFER_IDS.includes(b.offer ?? "") ? b.offer : null,
     locale: b.locale === "en" ? "en" : "fr",
     ip_hash: hashValue(ip),
   });

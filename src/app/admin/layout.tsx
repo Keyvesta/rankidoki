@@ -11,6 +11,7 @@ const nav = [
   { href: "/admin/rankings", label: "Classements" },
   { href: "/admin/suggestions", label: "Suggestions" },
   { href: "/admin/sponsors", label: "Sponsors" },
+  { href: "/admin/pricing", label: "Tarifs" },
 ];
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {

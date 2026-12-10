@@ -50,6 +50,9 @@ async function CategoryContent({ params }: { params: Promise<{ locale: string; s
               {t.presentedBy} <strong>{c.sponsor_name}</strong>
             </a>
           )}
+          {c.sponsor_name && tr(c, "sponsor_disclaimer", locale) && (
+            <p className="mt-2 max-w-2xl text-xs text-white/70">{tr(c, "sponsor_disclaimer", locale)}</p>
+          )}
         </div>
       </section>
       <div className="mx-auto max-w-6xl px-4 py-10">

@@ -16,6 +16,8 @@ export type CategoryRow = {
   sponsor_name?: string | null;
   sponsor_url?: string | null;
   sponsor_logo_url?: string | null;
+  sponsor_disclaimer_fr?: string | null;
+  sponsor_disclaimer_en?: string | null;
 };
 
 export function CategoryForm({ c = {} }: { c?: CategoryRow }) {
@@ -41,6 +43,8 @@ export function CategoryForm({ c = {} }: { c?: CategoryRow }) {
         <Field label="Nom du sponsor" name="sponsor_name" value={c.sponsor_name} />
         <Field label="URL sponsor" name="sponsor_url" value={c.sponsor_url} />
         <Field label="URL du logo" name="sponsor_logo_url" value={c.sponsor_logo_url} />
+        <Field label="Mention légale FR (paris : ANJ, alcool : loi Évin)" name="sponsor_disclaimer_fr" value={c.sponsor_disclaimer_fr} className="sm:col-span-3" />
+        <Field label="Mention légale EN" name="sponsor_disclaimer_en" value={c.sponsor_disclaimer_en} className="sm:col-span-3" />
       </fieldset>
       <label className="flex items-center gap-2 text-sm font-semibold">
         <input type="checkbox" name="is_published" defaultChecked={c.is_published ?? true} /> Publiée

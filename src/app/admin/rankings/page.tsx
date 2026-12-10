@@ -3,6 +3,8 @@ import { requireAdmin } from "@/lib/admin-auth";
 import { db } from "@/lib/supabase";
 import { Flash } from "@/components/admin/Flash";
 import { RankingForm } from "@/components/admin/RankingForm";
+import { ImportPanel } from "@/components/admin/ImportPanel";
+import { PROMPT_TEMPLATE } from "@/lib/prompt-template";
 
 export const maxDuration = 300;
 
@@ -53,8 +55,10 @@ export default async function RankingsPage({ searchParams }: PageProps<"/admin/r
           </tbody>
         </table>
       </div>
-      <h2 id="new" className="mt-10 mb-3 text-xl font-black">Nouveau classement</h2>
-      <RankingForm categories={categories ?? []} defaultCategory={category} />
+      <div id="new" className="mt-10" />
+      <ImportPanel prompt={PROMPT_TEMPLATE} categories={categories ?? []} />
+      <h2 className="mb-3 text-xl font-black">…ou créer un classement à la main</h2>
+      <RankingForm categories={categories ?? []} defaultCategory={category} hasAiKey={Boolean(process.env.ANTHROPIC_API_KEY)} />
     </>
   );
 }

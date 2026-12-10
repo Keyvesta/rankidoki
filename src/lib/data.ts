@@ -19,6 +19,8 @@ export type Category = {
   sponsor_name: string | null;
   sponsor_url: string | null;
   sponsor_logo_url: string | null;
+  sponsor_disclaimer_fr: string | null;
+  sponsor_disclaimer_en: string | null;
 };
 
 export type Ranking = {
@@ -39,6 +41,8 @@ export type Ranking = {
   sponsor_logo_url: string | null;
   sponsored_title_fr: string | null;
   sponsored_title_en: string | null;
+  sponsor_disclaimer_fr: string | null;
+  sponsor_disclaimer_en: string | null;
 };
 
 export type Item = {
@@ -69,9 +73,9 @@ export type RankingWithItems = Ranking & {
 };
 
 const CATEGORY_COLS =
-  "id, slug, slug_en, name_fr, name_en, description_fr, description_en, icon, color, sort_order, sponsor_name, sponsor_url, sponsor_logo_url";
+  "id, slug, slug_en, name_fr, name_en, description_fr, description_en, icon, color, sort_order, sponsor_name, sponsor_url, sponsor_logo_url, sponsor_disclaimer_fr, sponsor_disclaimer_en";
 const RANKING_COLS =
-  "id, category_id, slug, slug_en, title_fr, title_en, description_fr, description_en, duel_size, is_featured, sort_order, ai_generated_at, sponsor_name, sponsor_url, sponsor_logo_url, sponsored_title_fr, sponsored_title_en";
+  "id, category_id, slug, slug_en, title_fr, title_en, description_fr, description_en, duel_size, is_featured, sort_order, ai_generated_at, sponsor_name, sponsor_url, sponsor_logo_url, sponsored_title_fr, sponsored_title_en, sponsor_disclaimer_fr, sponsor_disclaimer_en";
 const ITEM_COLS =
   "id, ranking_id, name, name_en, description_fr, description_en, image_url, affiliate_url, affiliate_label_fr, affiliate_label_en, ai_rank, ai_score, ai_comment_fr, ai_comment_en, elo, wins, losses, champion_count";
 
